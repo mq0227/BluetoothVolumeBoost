@@ -1,4 +1,4 @@
-# Bluetooth Volume Boost v1.8
+# Bluetooth Volume Boost v1.9
 
 [English](#english) | [中文](#中文)
 
@@ -6,7 +6,7 @@
 
 ## English
 
-KernelSU/Magisk module: Bluetooth volume unlock + 192kHz Hi-Res audio support.
+KernelSU/Magisk module: Bluetooth volume unlock + Hi-Res audio support with optimized speaker output.
 
 ### Features
 
@@ -16,11 +16,12 @@ KernelSU/Magisk module: Bluetooth volume unlock + 192kHz Hi-Res audio support.
 - Bypass safe media volume warning
 - Attempt to disable LowPerfMode (RedMagic auto-gain feature)
 
-**Hi-Res Audio (192kHz)**
-- Local audio sample rate up to 192kHz
-- High-quality resampler (VHQ: 194dB stopband, 520 half-length)
-- USB DAC support up to 384kHz direct output
-- Wired headphones support 192kHz Hi-Res
+**Optimized Audio Architecture**
+- Speaker: 48kHz native output (no unnecessary resampling)
+- Hi-Res players (HiBy, UAPP): up to 384kHz via direct_pcm
+- USB DAC: up to 384kHz direct output
+- Wired headphones: up to 192kHz Hi-Res
+- Bluetooth A2DP: up to 192kHz (LDAC/LHDC)
 
 **Bluetooth Codec Support**
 - LDAC, LHDC v5, aptX HD, aptX Adaptive
@@ -28,29 +29,21 @@ KernelSU/Magisk module: Bluetooth volume unlock + 192kHz Hi-Res audio support.
 - A2DP Offload optimization
 - AAC VBR frame control
 
-**USB Audio Optimization**
-- USB transfer period optimization (2ms)
-- Reduced DAC jitter
-
 ### Audio Flow
 
 ```
-App Audio (any sample rate)
-         ↓
-AudioFlinger (192kHz mixing)
-         ↓
-┌──────────┬──────────┬──────────┐
-│          │          │          │
-Speaker   BT A2DP   USB DAC   Wired
-(48kHz)   (96kHz)   (384kHz)  (192kHz)
+App Audio
+    ↓
+┌───────────────────────────────────────────┐
+│ Regular Apps (YouTube, etc.)              │
+│ → deep_buffer (48kHz) → Speaker (48kHz)   │  ← No resampling!
+├───────────────────────────────────────────┤
+│ Hi-Res Players (HiBy, UAPP)               │
+│ → direct_pcm (384kHz) → USB DAC (384kHz)  │  ← Bit-perfect!
+│ → direct_pcm (192kHz) → Wired (192kHz)    │
+│ → direct_pcm (96kHz) → BT LDAC (96kHz)    │
+└───────────────────────────────────────────┘
 ```
-
-### Use Cases
-
-- Bluetooth volume too low when connected to car audio
-- Need finer volume control
-- USB DAC Hi-Res playback
-- Wired headphone high-resolution audio
 
 ### Installation
 
@@ -58,34 +51,22 @@ Speaker   BT A2DP   USB DAC   Wired
 2. Reboot device
 3. For Bluetooth: Set phone volume to max, adjust volume on BT device
 
-### Technical Details
-
-**Modified Files**
-- `/vendor/etc/audio_policy_volumes.xml`
-- `/vendor/etc/audio/sku_kalama_qssi/audio_policy_configuration.xml`
-
-**System Properties**
-- `ro.config.media_vol_steps=150` - 150-step volume
-- `persist.bluetooth.disableabsvol=true` - Disable BT absolute volume
-- `audio.safemedia.bypass=true` - Bypass safe volume
-- `ro.audio.resampler.psd.enable_at_samplerate=192000` - 192kHz resampling
-
 ### Compatibility
 
 - Android 10+
 - KernelSU / Magisk
-- Tested: NX729J (RedMagic 8/8s Pro), Qualcomm Kalama (SM8550)
+- Tested: NX729J (RedMagic 8 Pro), Qualcomm Kalama (SM8550)
 
 ### Notes
 
 - Enable DTS audio effect when using speaker (avoids LowPerfMode noise)
-- May conflict with other audio modules
+- Hi-Res playback requires apps that support direct_pcm output (HiBy, UAPP, Neutron, etc.)
 
 ---
 
 ## 中文
 
-KernelSU/Magisk 模块：蓝牙音量解锁 + 192kHz Hi-Res 音频支持。
+KernelSU/Magisk 模块：蓝牙音量解锁 + Hi-Res 音频支持，优化喇叭输出。
 
 ### 功能
 
@@ -95,41 +76,33 @@ KernelSU/Magisk 模块：蓝牙音量解锁 + 192kHz Hi-Res 音频支持。
 - 绕过安全音量警告
 - 尝试禁用 LowPerfMode（红魔自动增益功能）
 
-**高清音频 (192kHz)**
-- 本地音频采样率支持 192kHz
-- 高质量重采样器 (VHQ: 194dB stopband, 520 half-length)
-- USB DAC 支持 384kHz 直通
-- 有线耳机支持 192kHz Hi-Res
+**优化的音频架构**
+- 喇叭：48kHz 原生输出（无需降采样）
+- Hi-Res 播放器（海贝、UAPP）：通过 direct_pcm 支持 384kHz
+- USB DAC：支持 384kHz 直通
+- 有线耳机：支持 192kHz Hi-Res
+- 蓝牙 A2DP：支持 192kHz（LDAC/LHDC）
 
 **蓝牙编解码器支持**
 - LDAC, LHDC v5, aptX HD, aptX Adaptive
 - SBC 高比特率模式
 - A2DP Offload 优化
-- AAC VBR 帧控制
-
-**USB 音频优化**
-- USB 传输周期优化 (2ms)
-- 减少 DAC 抖动
 
 ### 音频流程
 
 ```
-App 音频 (任意采样率)
-         ↓
-AudioFlinger (192kHz 混音)
-         ↓
-┌──────────┬──────────┬──────────┐
-│          │          │          │
-喇叭      蓝牙A2DP   USB DAC   有线耳机
-(48kHz)   (96kHz)   (384kHz)  (192kHz)
+App 音频
+    ↓
+┌───────────────────────────────────────────┐
+│ 普通 App（YouTube 等）                     │
+│ → deep_buffer (48kHz) → 喇叭 (48kHz)      │  ← 无需降采样！
+├───────────────────────────────────────────┤
+│ Hi-Res 播放器（海贝、UAPP）                │
+│ → direct_pcm (384kHz) → USB DAC (384kHz)  │  ← 比特完美！
+│ → direct_pcm (192kHz) → 有线耳机 (192kHz) │
+│ → direct_pcm (96kHz) → 蓝牙 LDAC (96kHz)  │
+└───────────────────────────────────────────┘
 ```
-
-### 适用场景
-
-- 蓝牙连接汽车音响时音量不足
-- 需要更精细的音量控制
-- USB DAC Hi-Res 播放
-- 有线耳机高清音频
 
 ### 安装
 
@@ -137,28 +110,16 @@ AudioFlinger (192kHz 混音)
 2. 重启设备
 3. 蓝牙使用：手机音量调到最大，用蓝牙设备调节音量
 
-### 技术说明
-
-**修改的文件**
-- `/vendor/etc/audio_policy_volumes.xml`
-- `/vendor/etc/audio/sku_kalama_qssi/audio_policy_configuration.xml`
-
-**System Properties**
-- `ro.config.media_vol_steps=150` - 150 级音量
-- `persist.bluetooth.disableabsvol=true` - 禁用蓝牙绝对音量
-- `audio.safemedia.bypass=true` - 绕过安全音量
-- `ro.audio.resampler.psd.enable_at_samplerate=192000` - 192kHz 采样
-
 ### 兼容性
 
 - Android 10+
 - KernelSU / Magisk
-- 已测试：NX729J (红魔8/8s Pro), Qualcomm Kalama (SM8550)
+- 已测试：NX729J (红魔8 Pro), Qualcomm Kalama (SM8550)
 
 ### 注意事项
 
 - 喇叭播放建议开启 DTS 音效（避免 LowPerfMode 导致的底噪）
-- 与其他音频模块可能存在冲突
+- Hi-Res 播放需要支持 direct_pcm 输出的 App（海贝、UAPP、Neutron 等）
 
 ---
 
