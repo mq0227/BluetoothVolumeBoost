@@ -1,0 +1,6 @@
+id=BluetoothVolumeBoost
+name=Bluetooth Volume Boost
+version=v1.8
+versionCode=9
+author=
+description=Disable LowPerfMode + 150-step volume + disable absolute volume + 192kHz Hi-Res. For KernelSU.
